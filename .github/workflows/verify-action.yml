@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  sample-local-bundle:
+  sample-workflow:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,9 +15,9 @@ jobs:
         with:
           node-version: 22
 
-      - name: Run action via local checkout with sample bundle
-        id: verify-local
-        uses: ./
+      - name: Run udecode/plate-verify-action@v1 with sample bundle
+        id: verify-v1
+        uses: udecode/plate-verify-action@v1
         with:
           entry: samples/editor.ts
           suites: editor,sync-security,ai-sandbox
@@ -29,8 +29,8 @@ jobs:
       - name: Assert outputs and SARIF 2.1.0 artifact
         shell: bash
         run: |
-          test "${{ steps.verify-local.outputs.exit-code }}" = "0"
-          test "${{ steps.verify-local.outputs.sarif-file }}" = ".plate-verify/results.sarif"
+          test "${{ steps.verify-v1.outputs.exit-code }}" = "0"
+          test "${{ steps.verify-v1.outputs.sarif-file }}" = ".plate-verify/results.sarif"
           node -e "
             const fs = require('node:fs');
             const sarif = JSON.parse(fs.readFileSync('.plate-verify/results.sarif', 'utf8'));
@@ -40,7 +40,7 @@ jobs:
       - name: Assert fail-closed when PLATE_VERIFY_KEY is absent
         id: verify-fail-closed
         continue-on-error: true
-        uses: ./
+        uses: udecode/plate-verify-action@v1
         with:
           entry: samples/editor.ts
           comment-pr: 'false'
