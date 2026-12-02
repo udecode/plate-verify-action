@@ -1,0 +1,82 @@
+name: 'Plate Verify CI'
+description: 'Zero-PII formal counterexample engine for customer Plate editors, sync servers, and AI tool sandboxes.'
+inputs:
+  entry:
+    description: 'Editor entry module path (default: src/editor.ts)'
+    required: false
+    default: 'src/editor.ts'
+  export-name:
+    description: 'Named plugin tuple export when entry exports multiple kits'
+    required: false
+    default: ''
+  suites:
+    description: 'Comma-separated suites (editor,sync-security,ai-sandbox)'
+    required: false
+    default: 'editor,sync-security,ai-sandbox'
+  config:
+    description: 'Optional plate-verify.config.ts path'
+    required: false
+    default: ''
+  seed:
+    description: 'Deterministic PRNG seed'
+    required: false
+    default: '1337'
+  baseline:
+    description: 'Optional monotonic baseline file path'
+    required: false
+    default: ''
+  sarif-file:
+    description: 'Output SARIF 2.1.0 file path'
+    required: false
+    default: '.plate-verify/results.sarif'
+  api-url:
+    description: 'License and release API base URL'
+    required: false
+    default: 'https://api.platejs.org'
+  version:
+    description: 'plate-verify release version to fetch'
+    required: false
+    default: 'latest'
+  bundle-path:
+    description: 'Optional pre-installed local plate-verify.mjs path (skips download)'
+    required: false
+    default: ''
+  offline:
+    description: 'Verify Ed25519 license JWT locally with zero network calls'
+    required: false
+    default: 'false'
+  license-jwt:
+    description: 'Optional pre-issued Ed25519 license JWT (or PLATE_VERIFY_JWT env)'
+    required: false
+    default: ''
+  comment-pr:
+    description: 'Post or update a sticky PR comment (non-fatal on fork PRs)'
+    required: false
+    default: 'true'
+outputs:
+  sarif-file:
+    description: 'Path to the generated SARIF 2.1.0 report'
+    value: ${{ inputs.sarif-file }}
+  exit-code:
+    description: 'Exit code returned by plate-verify (0 pass, 1 findings, 2 error/inconclusive)'
+    value: ${{ steps.run.outputs.exit-code }}
+runs:
+  using: 'composite'
+  steps:
+    - id: run
+      shell: bash
+      env:
+        INPUT_API_URL: ${{ inputs.api-url }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_BUNDLE_PATH: ${{ inputs.bundle-path }}
+        INPUT_COMMENT_PR: ${{ inputs.comment-pr }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_ENTRY: ${{ inputs.entry }}
+        INPUT_EXPORT_NAME: ${{ inputs.export-name }}
+        INPUT_LICENSE_JWT: ${{ inputs.license-jwt }}
+        INPUT_OFFLINE: ${{ inputs.offline }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_SEED: ${{ inputs.seed }}
+        INPUT_SUITES: ${{ inputs.suites }}
+        INPUT_VERSION: ${{ inputs.version }}
+      run: node "${{ github.action_path }}/runner.mjs"

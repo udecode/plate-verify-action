@@ -1,0 +1,51 @@
+name: Verify Action
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  sample-local-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run action via local checkout with sample bundle
+        id: verify-local
+        uses: ./
+        with:
+          entry: samples/editor.ts
+          suites: editor,sync-security,ai-sandbox
+          seed: '1337'
+          bundle-path: samples/verify-fixture.mjs
+          sarif-file: .plate-verify/results.sarif
+          comment-pr: 'false'
+
+      - name: Assert outputs and SARIF 2.1.0 artifact
+        shell: bash
+        run: |
+          test "${{ steps.verify-local.outputs.exit-code }}" = "0"
+          test "${{ steps.verify-local.outputs.sarif-file }}" = ".plate-verify/results.sarif"
+          node -e "
+            const fs = require('node:fs');
+            const sarif = JSON.parse(fs.readFileSync('.plate-verify/results.sarif', 'utf8'));
+            if (sarif.version !== '2.1.0' || !Array.isArray(sarif.runs)) process.exit(1);
+          "
+
+      - name: Assert fail-closed when PLATE_VERIFY_KEY is absent
+        id: verify-fail-closed
+        continue-on-error: true
+        uses: ./
+        with:
+          entry: samples/editor.ts
+          comment-pr: 'false'
+
+      - name: Confirm fail-closed exit code 2
+        shell: bash
+        run: |
+          test "${{ steps.verify-fail-closed.outputs.exit-code }}" = "2"
